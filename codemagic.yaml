@@ -2,10 +2,9 @@ workflows:
   murod-sign-ai-android:
     name: MUROD SIGN AI - Android APK
     max_build_duration: 90
-    instance_type: linux_x2
+    instance_type: mac_mini_m2
     environment:
       java: 17
-      ubuntu: 24.04
 
     scripts:
       - name: Check source archive
