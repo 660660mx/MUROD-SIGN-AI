@@ -1,0 +1,55 @@
+workflows:
+  murod-sign-ai-android:
+    name: MUROD SIGN AI - Android APK
+    max_build_duration: 90
+    instance_type: linux_x2
+    environment:
+      java: 17
+      ubuntu: 24.04
+
+    scripts:
+      - name: Check source archive
+        script: |
+          set -e
+          test -f MUROD_SIGN_AI_Android_Starter.zip
+          echo "Project archive found."
+
+      - name: Extract Android project
+        script: |
+          set -e
+          unzip -q MUROD_SIGN_AI_Android_Starter.zip -d .
+          test -f MUROD_SIGN_AI/app/build.gradle.kts
+          echo "Android project extracted."
+
+      - name: Install Android SDK components
+        script: |
+          set -e
+          SDKMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ -x "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses >/dev/null || true
+            "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+          elif command -v sdkmanager >/dev/null 2>&1; then
+            yes | sdkmanager --licenses >/dev/null || true
+            sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          else
+            echo "sdkmanager was not found in this Codemagic image."
+            exit 1
+          fi
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/MUROD_SIGN_AI/local.properties"
+
+      - name: Install Gradle 8.11.1
+        script: |
+          set -e
+          curl -fL https://services.gradle.org/distributions/gradle-8.11.1-bin.zip -o /tmp/gradle-8.11.1-bin.zip
+          unzip -q /tmp/gradle-8.11.1-bin.zip -d /tmp
+          /tmp/gradle-8.11.1/bin/gradle --version
+
+      - name: Build debug APK
+        script: |
+          set -e
+          cd "$CM_BUILD_DIR/MUROD_SIGN_AI"
+          /tmp/gradle-8.11.1/bin/gradle --no-daemon --stacktrace assembleDebug
+
+    artifacts:
+      - MUROD_SIGN_AI/app/build/outputs/apk/debug/*.apk
+      - MUROD_SIGN_AI/app/build/outputs/**/*.txt
